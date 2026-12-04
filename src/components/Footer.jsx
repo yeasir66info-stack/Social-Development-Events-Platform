@@ -68,8 +68,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-100 py-4 px-4 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} CivicPulse Social Development Platform. All
-        rights reserved.
+        © 2026 CivicPulse Social Development Platform. All rights reserved.
       </div>
     </footer>
   );

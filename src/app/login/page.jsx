@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ToastProvider";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { showToast } = useToast();
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   const [email, setEmail] = useState("");
@@ -17,43 +19,47 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !password.trim()) {
-      setError("Please enter both your email and password.");
+    if (!email.trim() || !password) {
+      const msg = "Please enter both email and password.";
+      setError(msg);
+      showToast(msg, "error");
       return;
     }
 
     try {
       setLoading(true);
+      const normalizedEmail = email.trim().toLowerCase();
 
-
-      const tokenRes = await fetch(`${baseUrl}/api/auth/token`, {
+      const res = await fetch(`${baseUrl}/api/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          name: email.split("@")[0],
+          email: normalizedEmail,
+          name: normalizedEmail.split("@")[0],
         }),
       });
 
-      const data = await tokenRes.json();
-      if (!tokenRes.ok || !data.token) {
+      const data = await res.json();
+      if (!res.ok || !data.token) {
         throw new Error(data.message || "Login failed. Please try again.");
       }
 
-      const userProfile = {
-        email: email.trim().toLowerCase(),
-        name: email.split("@")[0],
-      };
-
       localStorage.setItem("civicpulse_token", data.token);
-      localStorage.setItem("civicpulse_user", JSON.stringify(userProfile));
+      localStorage.setItem(
+        "civicpulse_user",
+        JSON.stringify({
+          email: normalizedEmail,
+          name: normalizedEmail.split("@")[0],
+        })
+      );
 
-      window.dispatchEvent(new Event("civicpulse-auth-change"));
-
+      showToast("Logged in successfully!");
       router.push("/events");
       router.refresh();
     } catch (err) {
-      setError(err.message || "Unable to connect to the server.");
+      const msg = err.message || "Unable to connect to the server.";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -75,7 +81,7 @@ export default function LoginPage() {
             Welcome back
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Sign in to create, manage, and join community events.
+            Log in to manage or join community events.
           </p>
         </div>
 
@@ -101,7 +107,10 @@ export default function LoginPage() {
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
               placeholder="you@example.com"
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
@@ -119,7 +128,10 @@ export default function LoginPage() {
               type="password"
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError("");
+              }}
               placeholder="Enter your password"
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
@@ -128,9 +140,10 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            {loading ? "Signing in..." : "Login"}
+            <span>{loading ? "Logging in..." : "Login"}</span>
+            <span aria-hidden="true">→</span>
           </button>
         </form>
 
@@ -138,7 +151,7 @@ export default function LoginPage() {
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            className="font-semibold text-blue-600 hover:underline"
+            className="font-semibold text-emerald-600 hover:underline"
           >
             Register
           </Link>

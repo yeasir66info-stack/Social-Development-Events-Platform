@@ -4,7 +4,7 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 
 const client = new MongoClient(process.env.MONGODB_URI);
-const db = client.db("studycircling");
+const db = client.db("social_development_db");
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
@@ -13,4 +13,5 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  plugins: [jwt()],
 });

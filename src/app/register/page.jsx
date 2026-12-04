@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ToastProvider";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { showToast } = useToast();
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   const [formData, setFormData] = useState({
@@ -15,14 +17,12 @@ export default function RegisterPage() {
     password: "",
   });
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError("");
-    setSuccessMsg("");
   };
 
   const validatePassword = (pwd) => {
@@ -41,16 +41,18 @@ export default function RegisterPage() {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccessMsg("");
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
-      setError("Name, email, and password are required.");
+      const msg = "Name, email, and password are required.";
+      setError(msg);
+      showToast(msg, "error");
       return;
     }
 
     const passwordError = validatePassword(formData.password);
     if (passwordError) {
       setError(passwordError);
+      showToast(passwordError, "error");
       return;
     }
 
@@ -72,13 +74,13 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed. Please try again.");
       }
 
-      setSuccessMsg("Registration successful! Redirecting to login...");
-      setTimeout(() => {
-        router.push("/login");
-        router.refresh();
-      }, 700);
+      showToast("Registration successful! Please log in.");
+      router.push("/login");
+      router.refresh();
     } catch (err) {
-      setError(err.message || "Unable to connect to the server.");
+      const msg = err.message || "Unable to connect to the server.";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -113,15 +115,6 @@ export default function RegisterPage() {
           </div>
         )}
 
-        {successMsg && (
-          <div
-            role="status"
-            className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
-          >
-            {successMsg}
-          </div>
-        )}
-
         <form onSubmit={handleRegister} noValidate className="mt-6 space-y-4">
           <div>
             <label
@@ -137,7 +130,7 @@ export default function RegisterPage() {
               required
               value={formData.name}
               onChange={handleChange}
-              placeholder="Yeasir Hossain"
+              placeholder="Enter your full name"
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
