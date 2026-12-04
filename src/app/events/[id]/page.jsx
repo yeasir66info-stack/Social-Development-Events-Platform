@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
-export default function EventDetailsPage() {
+function EventDetailsContent() {
   const params = useParams();
   const router = useRouter();
   const eventId = params?.id;
@@ -38,7 +38,6 @@ export default function EventDetailsPage() {
         const eventData = await res.json();
         setEvent(eventData);
 
-        // If user has a token, check if they already joined this event
         const token =
           typeof window !== "undefined"
             ? localStorage.getItem("civicpulse_token") || localStorage.getItem("token")
@@ -283,5 +282,23 @@ export default function EventDetailsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function EventDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-900 py-10 px-4">
+          <div className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 space-y-5 animate-pulse">
+            <div className="h-72 w-full rounded-xl bg-slate-200" />
+            <div className="h-6 w-1/3 rounded bg-slate-200" />
+            <div className="h-8 w-2/3 rounded bg-slate-200" />
+          </div>
+        </div>
+      }
+    >
+      <EventDetailsContent />
+    </Suspense>
   );
 }

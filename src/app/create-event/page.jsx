@@ -41,8 +41,13 @@ export default function CreateEventPage() {
     thumbnail: "",
     description: "",
   });
+  const [minDate, setMinDate] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setMinDate(new Date().toISOString().split("T")[0]);
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("civicpulse_token");
@@ -119,8 +124,6 @@ export default function CreateEventPage() {
     }
   };
 
-  const minDate = new Date().toISOString().split("T")[0];
-
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-900 py-10 px-4">
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
@@ -180,7 +183,7 @@ export default function CreateEventPage() {
               <input
                 name="eventDate"
                 type="date"
-                min={minDate}
+                {...(minDate ? { min: minDate } : {})}
                 required
                 value={formData.eventDate}
                 onChange={handleChange}
