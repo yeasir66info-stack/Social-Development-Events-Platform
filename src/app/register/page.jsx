@@ -125,7 +125,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {/* Custom Toast / Alert Banner */}
         {feedback && (
           <div
             role="alert"
@@ -248,7 +247,6 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        {/* Link to Login */}
         <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
           Already have an account?{" "}
           <Link

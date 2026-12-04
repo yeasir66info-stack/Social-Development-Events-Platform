@@ -31,7 +31,7 @@ const GALLERY_ITEMS = [
     title: "Riverbank Cleanup Drive",
     location: "Dhaka",
     image:
-      "https://images.unsplash.com/photo-1532996161904-c79739283866?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: 2,

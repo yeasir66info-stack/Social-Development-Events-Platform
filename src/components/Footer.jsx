@@ -6,7 +6,6 @@ export default function Footer() {
     <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 transition-colors duration-200">
       <div className="mx-auto max-w-6xl px-4 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {/* Brand & Mission */}
           <div className="space-y-4">
             <Link
               href="/"
@@ -24,8 +23,6 @@ export default function Footer() {
               social and environmental impact in every neighborhood.
             </p>
           </div>
-
-          {/* Quick Links */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
               Platform
@@ -66,7 +63,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Focus Areas */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
               Initiatives
@@ -79,7 +75,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact & Social (Including New X Logo) */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-900 dark:text-white">
               Connect With Us
@@ -92,7 +87,6 @@ export default function Footer() {
             </p>
 
             <div className="flex items-center gap-3 pt-2">
-              {/* New X (formerly Twitter) Logo */}
               <a
                 href="https://x.com"
                 target="_blank"
@@ -125,8 +119,6 @@ export default function Footer() {
                   <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
                 </svg>
               </a>
-
-              {/* LinkedIn */}
               <a
                 href="https://linkedin.com"
                 target="_blank"
@@ -146,7 +138,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Copyright Bar */}
         <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p>© {new Date().getFullYear()} CivicPulse. All rights reserved.</p>
           <p>Built for community-driven social development initiatives.</p>

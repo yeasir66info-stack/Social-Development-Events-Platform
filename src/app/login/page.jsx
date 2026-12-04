@@ -11,7 +11,7 @@ export default function LoginPage() {
     password: "",
   });
   const [errors, setErrors] = useState({});
-  const [feedback, setFeedback] = useState(null); // { type: "success" | "error", message: string }
+  const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
@@ -47,7 +47,6 @@ export default function LoginPage() {
       setSubmitting(true);
       setFeedback(null);
 
-      // Connect this to your BetterAuth / Express JWT endpoint when ready
       const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
       if (baseUrl) {
         const res = await fetch(`${baseUrl}/api/auth/login`, {
@@ -109,7 +108,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Custom Toast / Alert Banner (No browser alert) */}
         {feedback && (
           <div
             role="alert"
@@ -181,7 +179,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Divider */}
         <div className="my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           <span className="text-xs font-medium uppercase text-slate-400">
@@ -190,7 +187,6 @@ export default function LoginPage() {
           <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
         </div>
 
-        {/* Google Login */}
         <button
           type="button"
           onClick={handleGoogleLogin}
@@ -217,7 +213,6 @@ export default function LoginPage() {
           <span>Continue with Google</span>
         </button>
 
-        {/* Link to Register */}
         <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
           Don&apos;t have an account?{" "}
           <Link

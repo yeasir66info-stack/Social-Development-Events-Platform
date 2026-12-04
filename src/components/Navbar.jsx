@@ -8,7 +8,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Close profile dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -28,7 +27,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-4">
-        {/* 1. App Logo / Name */}
         <Link
           href="/"
           className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-slate-900 shrink-0"
@@ -41,7 +39,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
           </span>
         </Link>
 
-        {/* 2. Desktop Navigation & Actions */}
         <div className="hidden md:flex items-center gap-6">
           <Link
             href="/events"
@@ -50,7 +47,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
             Upcoming Events
           </Link>
 
-          {/* Conditional Auth / Profile Menu */}
           {!user ? (
             <div className="flex items-center gap-3">
               <Link
@@ -83,7 +79,7 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              {/* Profile Avatar with Hover Display Name & Dropdown */}
+
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
@@ -97,7 +93,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
                     alt={displayName}
                     className="h-9 w-9 rounded-full object-cover"
                   />
-                  {/* Hover Tooltip showing user display name */}
                   <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md">
                     {displayName}
                   </span>
@@ -152,7 +147,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
           )}
         </div>
 
-        {/* 3. Mobile Hamburger Button */}
         <div className="flex md:hidden items-center">
           <button
             type="button"
@@ -185,7 +179,6 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
         </div>
       </div>
 
-      {/* 4. Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
           <Link
