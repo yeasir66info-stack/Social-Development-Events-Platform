@@ -57,7 +57,6 @@ export default function RegisterPage() {
     try {
       setLoading(true);
 
-      // Save user in MongoDB and verify server response
       const tokenRes = await fetch(`${baseUrl}/api/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
