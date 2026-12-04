@@ -15,12 +15,14 @@ export default function RegisterPage() {
     password: "",
   });
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError("");
+    setSuccessMsg("");
   };
 
   const validatePassword = (pwd) => {
@@ -39,6 +41,7 @@ export default function RegisterPage() {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccessMsg("");
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
       setError("Name, email, and password are required.");
@@ -54,12 +57,14 @@ export default function RegisterPage() {
     try {
       setLoading(true);
 
+      // Save user in MongoDB and verify server response
       const tokenRes = await fetch(`${baseUrl}/api/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: formData.email.trim().toLowerCase(),
           name: formData.name.trim(),
+          photoURL: formData.photoURL.trim(),
         }),
       });
 
@@ -68,19 +73,11 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed. Please try again.");
       }
 
-      const userProfile = {
-        name: formData.name.trim(),
-        email: formData.email.trim().toLowerCase(),
-        photoURL: formData.photoURL.trim(),
-      };
-
-      localStorage.setItem("civicpulse_token", data.token);
-      localStorage.setItem("civicpulse_user", JSON.stringify(userProfile));
-
-      window.dispatchEvent(new Event("civicpulse-auth-change"));
-
-      router.push("/events");
-      router.refresh();
+      setSuccessMsg("Registration successful! Redirecting to login...");
+      setTimeout(() => {
+        router.push("/login");
+        router.refresh();
+      }, 700);
     } catch (err) {
       setError(err.message || "Unable to connect to the server.");
     } finally {
@@ -114,6 +111,15 @@ export default function RegisterPage() {
             className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
           >
             {error}
+          </div>
+        )}
+
+        {successMsg && (
+          <div
+            role="status"
+            className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
+          >
+            {successMsg}
           </div>
         )}
 
