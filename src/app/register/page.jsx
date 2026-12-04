@@ -6,143 +6,122 @@ import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     photoURL: "",
     password: "",
   });
-  const [errors, setErrors] = useState({});
-  const [feedback, setFeedback] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
-    setFeedback(null);
+    setError("");
   };
 
-  const validateRegister = () => {
-    const nextErrors = {};
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const hasUppercase = /[A-Z]/.test(formData.password);
-    const hasLowercase = /[a-z]/.test(formData.password);
-    const hasMinLength = formData.password.length >= 6;
-
-    if (!formData.name.trim()) {
-      nextErrors.name = "Full name is required.";
+  const validatePassword = (pwd) => {
+    if (pwd.length < 6) {
+      return "Password must be at least 6 characters long.";
     }
-
-    if (!formData.email.trim()) {
-      nextErrors.email = "Email address is required.";
-    } else if (!emailRegex.test(formData.email.trim())) {
-      nextErrors.email = "Please enter a valid email address.";
+    if (!/[A-Z]/.test(pwd)) {
+      return "Password must contain at least one uppercase letter.";
     }
-
-    if (formData.photoURL.trim()) {
-      try {
-        new URL(formData.photoURL.trim());
-      } catch {
-        nextErrors.photoURL = "Please enter a valid image URL.";
-      }
+    if (!/[a-z]/.test(pwd)) {
+      return "Password must contain at least one lowercase letter.";
     }
-
-    if (!hasMinLength || !hasUppercase || !hasLowercase) {
-      nextErrors.password =
-        "Password must be at least 6 characters and include at least 1 uppercase and 1 lowercase letter.";
-    }
-
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      setFeedback({
-        type: "error",
-        message:
-          nextErrors.password || "Please fix the highlighted form fields.",
-      });
-      return false;
-    }
-
-    return true;
+    return null;
   };
 
-  const handleSubmit = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
-    if (!validateRegister()) return;
+    setError("");
+
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
+      setError("Name, email, and password are required.");
+      return;
+    }
+
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
 
     try {
-      setSubmitting(true);
-      setFeedback(null);
+      setLoading(true);
 
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
-      if (baseUrl) {
-        const res = await fetch(`${baseUrl}/api/auth/register`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            name: formData.name.trim(),
-            email: formData.email.trim(),
-            photoURL: formData.photoURL.trim(),
-            password: formData.password,
-          }),
-        });
+      const tokenRes = await fetch(`${baseUrl}/api/auth/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: formData.email.trim().toLowerCase(),
+          name: formData.name.trim(),
+        }),
+      });
 
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.message || "Registration failed.");
-        }
+      const data = await tokenRes.json();
+      if (!tokenRes.ok || !data.token) {
+        throw new Error(data.message || "Registration failed. Please try again.");
       }
 
-      setFeedback({
-        type: "success",
-        message: "Account created successfully. Redirecting to login...",
-      });
+      const userProfile = {
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        photoURL: formData.photoURL.trim(),
+      };
 
-      setTimeout(() => {
-        router.push("/login");
-      }, 1000);
+      localStorage.setItem("civicpulse_token", data.token);
+      localStorage.setItem("civicpulse_user", JSON.stringify(userProfile));
+
+      window.dispatchEvent(new Event("civicpulse-auth-change"));
+
+      router.push("/events");
+      router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err.message || "Unable to complete registration.",
-      });
+      setError(err.message || "Unable to connect to the server.");
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center px-4 py-12 transition-colors duration-200">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Create an Account
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-900 flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
+        <div className="text-center">
+          <Link href="/" className="inline-flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
+              SD
+            </span>
+            <span className="text-xl font-bold tracking-tight text-emerald-700">
+              CivicPulse
+            </span>
+          </Link>
+          <h1 className="mt-5 text-2xl font-bold text-slate-900">
+            Create an account
           </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Join the community and start participating in local initiatives.
+          <p className="mt-1.5 text-sm text-slate-600">
+            Join CivicPulse to organize and participate in local drives.
           </p>
         </div>
 
-        {feedback && (
+        {error && (
           <div
             role="alert"
-            className={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${
-              feedback.type === "success"
-                ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
-                : "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300"
-            }`}
+            className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
           >
-            {feedback.message}
+            {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleRegister} noValidate className="mt-6 space-y-4">
           <div>
             <label
               htmlFor="name"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Full Name
             </label>
@@ -150,23 +129,18 @@ export default function RegisterPage() {
               id="name"
               name="name"
               type="text"
-              autoComplete="name"
+              required
               value={formData.name}
               onChange={handleChange}
-              placeholder="Enter your full name"
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              placeholder="Yeasir Hossain"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
-            {errors.name && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                {errors.name}
-              </p>
-            )}
           </div>
 
           <div>
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Email Address
             </label>
@@ -174,25 +148,20 @@ export default function RegisterPage() {
               id="email"
               name="email"
               type="email"
-              autoComplete="email"
+              required
               value={formData.email}
               onChange={handleChange}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
-            {errors.email && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                {errors.email}
-              </p>
-            )}
           </div>
 
           <div>
             <label
               htmlFor="photoURL"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
-              Photo URL
+              Photo URL <span className="text-slate-400">(optional)</span>
             </label>
             <input
               id="photoURL"
@@ -201,19 +170,14 @@ export default function RegisterPage() {
               value={formData.photoURL}
               onChange={handleChange}
               placeholder="https://example.com/avatar.jpg"
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
-            {errors.photoURL && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                {errors.photoURL}
-              </p>
-            )}
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
             >
               Password
             </label>
@@ -221,39 +185,31 @@ export default function RegisterPage() {
               id="password"
               name="password"
               type="password"
-              autoComplete="new-password"
+              required
               value={formData.password}
               onChange={handleChange}
-              placeholder="At least 6 chars, 1 uppercase & 1 lowercase"
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              placeholder="Min 6 chars, 1 uppercase, 1 lowercase"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Must contain at least 6 characters, 1 uppercase letter, and 1
-              lowercase letter.
-            </p>
-            {errors.password && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                {errors.password}
-              </p>
-            )}
           </div>
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer"
           >
-            {submitting ? "Creating account..." : "Register"}
+            <span>{loading ? "Creating Account..." : "Register"}</span>
+            <span aria-hidden="true">→</span>
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+            className="font-semibold text-emerald-600 hover:underline"
           >
-            Login here
+            Login
           </Link>
         </p>
       </div>

@@ -1,16 +1,50 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
-export default function Navbar({ user = null, onLogout = () => {} }) {
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
   const dropdownRef = useRef(null);
 
+  const [user, setUser] = useState(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const syncUserFromStorage = () => {
+    if (typeof window === "undefined") return;
+    const token = localStorage.getItem("civicpulse_token");
+    const rawUser = localStorage.getItem("civicpulse_user");
+
+    if (token && rawUser) {
+      try {
+        setUser(JSON.parse(rawUser));
+      } catch {
+        setUser({ name: "Volunteer", email: "" });
+      }
+    } else if (token) {
+      setUser({ name: "Volunteer", email: "" });
+    } else {
+      setUser(null);
+    }
+  };
+
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    syncUserFromStorage();
+
+    window.addEventListener("civicpulse-auth-change", syncUserFromStorage);
+    window.addEventListener("storage", syncUserFromStorage);
+
+    return () => {
+      window.removeEventListener("civicpulse-auth-change", syncUserFromStorage);
+      window.removeEventListener("storage", syncUserFromStorage);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false);
       }
     };
@@ -18,94 +52,95 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displayName = user?.name || user?.displayName || "Volunteer";
-  const photoURL =
-    user?.photoURL ||
-    user?.image ||
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80";
+  const handleLogout = () => {
+    localStorage.removeItem("civicpulse_token");
+    localStorage.removeItem("civicpulse_user");
+    setUser(null);
+    setDropdownOpen(false);
+    window.dispatchEvent(new Event("civicpulse-auth-change"));
+    router.push("/login");
+    router.refresh();
+  };
+
+  const navLinkClass = (href) =>
+    `text-sm font-medium transition-colors ${
+      pathname === href
+        ? "text-emerald-700 font-semibold"
+        : "text-slate-700 hover:text-emerald-600"
+    }`;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-slate-900 shrink-0"
-        >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white text-sm font-extrabold">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        {/* Brand Logo */}
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white shadow-xs">
             SD
           </span>
-          <span>
-            Civic<span className="text-emerald-600">Pulse</span>
+          <span className="text-lg font-bold tracking-tight text-emerald-700">
+            CivicPulse
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-6">
-          <Link
-            href="/events"
-            className="text-sm font-medium text-slate-700 hover:text-emerald-600 transition-colors"
-          >
+        <nav className="flex items-center gap-5">
+          <Link href="/events" className={navLinkClass("/events")}>
             Upcoming Events
           </Link>
 
-          {!user ? (
-            <div className="flex items-center gap-3">
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
-              >
-                Login
-              </Link>
-
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
-              >
-                <span>Register</span>
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  aria-hidden="true"
+          {user ? (
+            <>
+              <div className="hidden md:flex items-center gap-5">
+                <Link
+                  href="/create-event"
+                  className={navLinkClass("/create-event")}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                  />
-                </svg>
-              </Link>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3">
+                  Create Event
+                </Link>
+                <Link
+                  href="/manage-events"
+                  className={navLinkClass("/manage-events")}
+                >
+                  Manage Events
+                </Link>
+                <Link
+                  href="/joined-events"
+                  className={navLinkClass("/joined-events")}
+                >
+                  Joined Events
+                </Link>
+              </div>
 
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
                   onClick={() => setDropdownOpen((prev) => !prev)}
-                  title={displayName}
-                  aria-label={`Profile menu for ${displayName}`}
-                  className="group relative flex items-center rounded-full ring-2 ring-emerald-500/60 hover:ring-emerald-600 transition cursor-pointer focus:outline-none"
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:border-emerald-400 transition-colors cursor-pointer"
+                  title={user.name || user.email}
                 >
-                  <img
-                    src={photoURL}
-                    alt={displayName}
-                    className="h-9 w-9 rounded-full object-cover"
-                  />
-                  <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md">
-                    {displayName}
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.name || "User"}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white uppercase">
+                      {(user.name || user.email || "U").charAt(0)}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline max-w-[110px] truncate">
+                    {user.name || "Account"}
                   </span>
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white py-2 shadow-lg z-50">
+                  <div className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white py-2 shadow-lg z-50">
                     <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
-                        {displayName}
+                      <p className="text-xs font-semibold text-slate-900 truncate">
+                        {user.name || "Volunteer"}
                       </p>
-                      {user?.email && (
-                        <p className="text-xs text-slate-500 truncate">
+                      {user.email && (
+                        <p className="text-[11px] text-slate-500 truncate">
                           {user.email}
                         </p>
                       )}
@@ -114,162 +149,57 @@ export default function Navbar({ user = null, onLogout = () => {} }) {
                     <Link
                       href="/create-event"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-emerald-700"
                     >
                       Create Event
                     </Link>
                     <Link
                       href="/manage-events"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-emerald-700"
                     >
                       Manage Events
                     </Link>
                     <Link
                       href="/joined-events"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-emerald-700"
                     >
                       Joined Events
                     </Link>
+
+                    <div className="mt-1 pt-1 border-t border-slate-100 px-3">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full rounded-lg bg-red-600 px-3 py-1.5 text-left text-xs font-semibold text-white hover:bg-red-700 transition-colors cursor-pointer"
+                      >
+                        Logout
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={onLogout}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-3.5 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="flex md:hidden items-center">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              {mobileMenuOpen ? (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              ) : (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-          <Link
-            href="/events"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Upcoming Events
-          </Link>
-
-          {!user ? (
-            <div className="space-y-2 pt-1">
+            </>
+          ) : (
+            <div className="flex items-center gap-2.5">
               <Link
                 href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block w-full text-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
               >
                 Login
               </Link>
-
               <Link
                 href="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
               >
                 <span>Register</span>
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                  />
-                </svg>
+                <span aria-hidden="true">→</span>
               </Link>
-            </div>
-          ) : (
-            <div className="space-y-2 pt-2 border-t border-slate-200">
-              <div className="flex items-center gap-3 px-3 py-1">
-                <img
-                  src={photoURL}
-                  alt={displayName}
-                  className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500/60"
-                />
-                <span className="text-sm font-semibold text-slate-900">
-                  {displayName}
-                </span>
-              </div>
-
-              <Link
-                href="/create-event"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-              >
-                Create Event
-              </Link>
-              <Link
-                href="/manage-events"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-              >
-                Manage Events
-              </Link>
-              <Link
-                href="/joined-events"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-              >
-                Joined Events
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onLogout();
-                }}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-              >
-                Logout
-              </button>
             </div>
           )}
-        </div>
-      )}
+        </nav>
+      </div>
     </header>
   );
 }
